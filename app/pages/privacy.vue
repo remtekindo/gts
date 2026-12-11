@@ -52,8 +52,8 @@ useHead({ title: 'Privacy Policy — GTS (Global Testing System)' })
 
     <h2 class="text-lg font-semibold mt-8 mb-2">Children</h2>
     <p class="mb-4">
-      GTS materials are intended for learners aged 16 and above. We do not
-      knowingly collect data from children under 16.
+      GTS materials are intended for learners aged 18 and above. We do not
+      knowingly collect data from children under 18.
     </p>
 
     <h2 class="text-lg font-semibold mt-8 mb-2">Changes</h2>
@@ -73,7 +73,7 @@ useHead({ title: 'Privacy Policy — GTS (Global Testing System)' })
       <li><strong>Penggunaan:</strong> login, penilaian tes, pelacakan progres, verifikasi pembayaran, pembukaan materi berbayar, dan papan peringkat dengan nama tersamar (email tidak pernah ditampilkan ke pengguna lain).</li>
       <li><strong>Berbagi data:</strong> kami tidak menjual data pribadi. Data hanya diproses oleh penyedia layanan operasional: Google (login) dan Cloudflare (hosting dan basis data). Sebagian soal latihan dibuat dengan bantuan penyedia model AI (Meta); prompt yang dikirim hanya berisi bagian tes, keterampilan, dan tingkat kesulitan — tidak pernah berisi nama, email, jawaban, atau data pribadi kamu.</li>
       <li><strong>Penghapusan:</strong> hapus akun dan datamu sendiri kapan saja dari <NuxtLink to="/delete-account" class="text-blue-600 hover:underline">halaman hapus akun</NuxtLink> (juga dari profil di aplikasi) — penghapusan langsung dan permanen. Kalau tidak bisa masuk, kirim email dari alamat akunmu ke remtekindo@gmail.com; data dihapus maksimal 30 hari setelah permintaan terverifikasi.</li>
-      <li><strong>Usia:</strong> materi GTS ditujukan untuk pelajar usia 16 tahun ke atas.</li>
+      <li><strong>Usia:</strong> materi GTS ditujukan untuk pelajar usia 18 tahun ke atas.</li>
       <li><strong>Kontak:</strong> remtekindo@gmail.com</li>
     </ul>
   </main>
