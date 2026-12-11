@@ -16,6 +16,7 @@ const { t } = useLocale()
         <nav class="flex items-center gap-5 text-sm">
           <NuxtLink to="/materials" class="hover:text-slate-200 transition-colors">{{ t('nav.materials') }}</NuxtLink>
           <NuxtLink to="/profile" class="hover:text-slate-200 transition-colors">{{ t('nav.profile') }}</NuxtLink>
+          <NuxtLink to="/privacy" class="hover:text-slate-200 transition-colors">Privacy</NuxtLink>
         </nav>
       </div>
       <div class="mt-6 pt-5 border-t border-slate-800 flex flex-col md:flex-row justify-between gap-2 text-xs">

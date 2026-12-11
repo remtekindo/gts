@@ -12,10 +12,22 @@
  * grant uses the DEFAULT mapping below: Semesteran = all owned,
  * Triwulanan = first 2 owned, Bulanan = first 1 owned. Manual picks
  * are not reflected server-side — see README § Auth.
+ *
+ * Every owned material is purchasable: checkout lists all of them
+ * and marks a question-less one (TOEFL/IELTS today) with an explicit
+ * "soal sedang disiapkan" warning on the picker card and in the
+ * summary, so the buyer sees the state BEFORE paying. There used to
+ * be a `PURCHASABLE_MATERIAL_SLUGS` gate refusing question-less
+ * materials in orders (400 `not-purchasable`); Rey reversed that on
+ * 8 Nov 2026 — the warning, not a refusal, is now the protection.
+ * The client warning reads the real bank data (`hasQuestions`).
  */
 
-/** Slugs of the materials that exist and can be opened. */
-export const OWNED_MATERIAL_SLUGS = ['toeic-lr', 'toeic-sw']
+/** Slugs of the materials that exist and can be opened. Appended at
+ * the end on purpose: the default package mapping takes the FIRST
+ * 1 / 2 owned slugs, so Bulanan stays toeic-lr and Triwulanan stays
+ * toeic-lr + toeic-sw; only Semesteran (all owned) grows. */
+export const OWNED_MATERIAL_SLUGS = ['toeic-lr', 'toeic-sw', 'toefl-ibt', 'ielts-academic']
 
 /** Materials open to every signed-in user without a grant. Empty for
  * now: both owned materials are premium; the free entry point is the
@@ -43,6 +55,20 @@ export const PAPERS_BY_MATERIAL: Record<string, Array<{ id: string, kind: 'simul
   'toeic-sw': [
     { id: 'toeic-sw-drill-01', kind: 'drill' },
     { id: 'toeic-sw-drill-02', kind: 'drill' }
+  ],
+  'toefl-ibt': [
+    { id: 'toefl-ibt-sim-01', kind: 'simulation' },
+    { id: 'toefl-reading-drill', kind: 'drill' },
+    { id: 'toefl-listening-drill', kind: 'drill' },
+    { id: 'toefl-writing-paper', kind: 'drill' },
+    { id: 'toefl-speaking-paper', kind: 'drill' }
+  ],
+  'ielts-academic': [
+    { id: 'ielts-academic-sim-01', kind: 'simulation' },
+    { id: 'ielts-listening-drill', kind: 'drill' },
+    { id: 'ielts-reading-drill', kind: 'drill' },
+    { id: 'ielts-writing-paper', kind: 'drill' },
+    { id: 'ielts-speaking-paper', kind: 'drill' }
   ]
 }
 

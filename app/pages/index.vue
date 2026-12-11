@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { MATERIALS } from '~/data/mock'
+import { PACKAGES, formatPriceIdr, type PackageId } from '~/utils/pricing'
 import { postLoginPath } from '~/utils/navigation'
 
 definePageMeta({ layout: false })
 
 const { t } = useLocale()
+/** Play (consumption-only) build: no pricing, no checkout links —
+ * sales stay on the web (see app/utils/play-mode.ts). */
+const { isPlay } = usePlayMode()
 
 const signedIn = ref(false)
 const dashboardTo = ref('/auth')
@@ -20,32 +24,41 @@ onMounted(async () => {
 const owned = computed(() => MATERIALS.filter(m => m.status === 'owned'))
 const comingSoon = computed(() => MATERIALS.filter(m => m.status === 'coming-soon'))
 
+/**
+ * Pricing cards read the shared price table (app/utils/pricing.ts)
+ * — the same table the server uses to price orders, so the price
+ * shown here can never drift from the price charged. Each card
+ * goes to /checkout?package=<id>: a guest reaches the checkout
+ * page with no login wall, and only the Checkout button there
+ * asks them to sign in. The old strikethrough "anchor" prices are
+ * gone — they were invented discounts, not real prices.
+ */
 const plans = computed(() => [
   {
+    id: 'bulanan' as PackageId,
     name: t('landing.planMonthly'),
-    price: 'Rp75rb',
-    anchor: 'Rp100rb',
+    price: formatPriceIdr(PACKAGES[0]!.priceIdr),
     per: t('landing.perMonth'),
     features: [t('landing.featM1'), t('landing.featM2'), t('landing.featM3'), t('landing.featM4')],
-    cta: t('landing.ctaTrial'),
+    cta: t('landing.choosePackage'),
     highlight: false
   },
   {
+    id: 'triwulanan' as PackageId,
     name: t('landing.planQuarterly'),
-    price: 'Rp199rb',
-    anchor: 'Rp300rb',
+    price: formatPriceIdr(PACKAGES[1]!.priceIdr),
     per: t('landing.per3'),
     features: [t('landing.featQ1'), t('landing.featQ2'), t('landing.featQ3')],
-    cta: t('landing.ctaQuarterly'),
+    cta: t('landing.choosePackage'),
     highlight: true
   },
   {
+    id: 'semesteran' as PackageId,
     name: t('landing.planSemiannual'),
-    price: 'Rp349rb',
-    anchor: 'Rp600rb',
+    price: formatPriceIdr(PACKAGES[2]!.priceIdr),
     per: t('landing.per6'),
     features: [t('landing.featS1'), t('landing.featS2'), t('landing.featS3')],
-    cta: t('landing.ctaSemiannual'),
+    cta: t('landing.choosePackage'),
     highlight: false
   }
 ])
@@ -69,7 +82,7 @@ const steps = computed(() => [
         <nav class="hidden md:flex items-center gap-6 ml-6 text-sm font-medium text-slate-500 dark:text-slate-400">
           <a href="#materials" class="hover:text-slate-900 dark:hover:text-white">{{ t('nav.materials') }}</a>
           <a href="#how" class="hover:text-slate-900 dark:hover:text-white">{{ t('landing.howTitle') }}</a>
-          <a href="#pricing" class="hover:text-slate-900 dark:hover:text-white">{{ t('landing.pricingTitle') }}</a>
+          <a v-if="!isPlay" href="#pricing" class="hover:text-slate-900 dark:hover:text-white">{{ t('landing.pricingTitle') }}</a>
           <NuxtLink to="/free-test" class="hover:text-slate-900 dark:hover:text-white">{{ t('nav.freeTest') }}</NuxtLink>
         </nav>
         <div class="ml-auto flex items-center gap-3">
@@ -80,7 +93,7 @@ const steps = computed(() => [
             :to="dashboardTo"
             class="text-sm font-semibold px-5 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
           >
-            {{ t('nav.openDashboard') }}
+            {{ t('nav.openTes') }}
           </NuxtLink>
           <NuxtLink
             v-else
@@ -120,14 +133,14 @@ const steps = computed(() => [
             {{ t('landing.seeMaterials') }}
           </a>
         </div>
-        <p class="mt-4 text-xs text-slate-400 dark:text-slate-500">{{ t('landing.freeNote') }}</p>
+        <p v-if="!isPlay" class="mt-4 text-xs text-slate-400 dark:text-slate-500">{{ t('landing.freeNote') }}</p>
       </div>
     </section>
 
     <!-- Materials -->
     <section id="materials" class="max-w-6xl mx-auto px-4 py-16 w-full">
       <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100 text-center">{{ t('landing.materialsTitle') }}</h2>
-      <p class="mt-3 text-slate-500 dark:text-slate-400 text-center max-w-xl mx-auto">{{ t('landing.materialsSub') }}</p>
+      <p class="mt-3 text-slate-500 dark:text-slate-400 text-center max-w-xl mx-auto">{{ isPlay ? t('landing.materialsSubPlay') : t('landing.materialsSub') }}</p>
       <div class="mt-10 grid gap-5 md:grid-cols-2">
         <div
           v-for="m in owned"
@@ -170,8 +183,8 @@ const steps = computed(() => [
       </div>
     </section>
 
-    <!-- Pricing -->
-    <section id="pricing" class="max-w-6xl mx-auto px-4 py-16 w-full">
+    <!-- Pricing (web only — hidden in the Play consumption-only build) -->
+    <section v-if="!isPlay" id="pricing" class="max-w-6xl mx-auto px-4 py-16 w-full">
       <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100 text-center">{{ t('landing.pricingTitle') }}</h2>
       <p class="mt-3 text-slate-500 dark:text-slate-400 text-center">{{ t('landing.pricingSub') }}</p>
       <div class="mt-10 grid gap-5 md:grid-cols-3">
@@ -183,7 +196,6 @@ const steps = computed(() => [
         >
           <h3 class="font-bold text-slate-900 dark:text-slate-100">{{ plan.name }}</h3>
           <p class="mt-3">
-            <span class="text-sm text-slate-400 dark:text-slate-500 line-through mr-2">{{ plan.anchor }}</span>
             <span class="text-3xl font-extrabold text-slate-900 dark:text-slate-100">{{ plan.price }}</span>
             <span class="text-sm text-slate-500 dark:text-slate-400">{{ plan.per }}</span>
           </p>
@@ -193,7 +205,7 @@ const steps = computed(() => [
             </li>
           </ul>
           <NuxtLink
-            to="/auth"
+            :to="`/checkout?package=${plan.id}`"
             class="mt-6 text-center text-sm font-semibold px-5 py-3 rounded-xl transition-colors"
             :class="plan.highlight ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-slate-300 dark:border-slate-600 hover:border-blue-400 hover:text-blue-600'"
           >
@@ -201,6 +213,18 @@ const steps = computed(() => [
           </NuxtLink>
         </div>
       </div>
+    </section>
+
+    <!-- Play build: sign-in only, no purchase text at all. -->
+    <section v-else class="max-w-6xl mx-auto px-4 py-16 w-full text-center">
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100">{{ t('landing.playTitle') }}</h2>
+      <p class="mt-3 text-slate-500 dark:text-slate-400 max-w-xl mx-auto">{{ t('landing.playSub') }}</p>
+      <NuxtLink
+        :to="signedIn ? dashboardTo : '/auth'"
+        class="mt-6 inline-block text-sm font-semibold px-7 py-3.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+      >
+        {{ signedIn ? t('nav.openTes') : t('landing.playCta') }}
+      </NuxtLink>
     </section>
 
     <!-- CTA -->
@@ -212,7 +236,7 @@ const steps = computed(() => [
           :to="signedIn ? dashboardTo : '/free-test'"
           class="mt-6 inline-block text-sm font-semibold px-7 py-3.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 transition-colors"
         >
-          {{ signedIn ? t('nav.openDashboard') : t('landing.ctaBtn') }}
+          {{ signedIn ? t('nav.openTes') : t('landing.ctaBtn') }}
         </NuxtLink>
       </div>
     </section>

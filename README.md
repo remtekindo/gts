@@ -52,13 +52,433 @@ is a genuine product, not a hackathon-only prototype.
 - **Dark/light theme:** Tailwind v4 class-based dark mode (`@custom-variant dark` in `app/assets/css/main.css`); `useTheme()` composable persists `gts_theme` and toggles the `.dark` class on `<html>`. A sun/moon toggle sits next to the locale switcher. Restored pre-paint by `app/plugins/init.client.ts`.
 - **Free test without login (`/free-test`):** 30 original general-English questions — 15 listening (read-and-respond), 10 reading, 5 writing (best-sentence choice, auto-gradable). Timer, palette grouped by section, submit confirmation. Submitting saves answers to localStorage and redirects to `/auth?next=/free-test/result`; the result page shows a login gate for guests and a per-section + total score breakdown after auth, then clears the pending answers. Answer options are pre-shuffled in the bank (fixed seed, no runtime randomness); the submit button sits in the top bar next to the timer; the result includes a full per-question review with correct answers marked; each attempt is recorded in Profile → Enroll History. The auth page honors `?next=` (local paths only) after sign-in.
 
+## What was built (7 Nov 2026) — v2 redesign (branch `v2`)
+
+A total rebuild of the user-facing information architecture, after a
+read-only UX audit measured the old one: 23 routes, 5 material tabs +
+11 topbar controls, a fresh dashboard with 21 visible actions, a
+result page with 44 actions and a dead end (no next-test call to
+action), 5 taps from landing to the first question, 5 taps from a
+score back to the next test, and 20 jargon terms (Papers, Full
+Simulation, Drill Pack, Attempt, Playlist, Quest, CEFR, …). The app
+had grown feature by feature and nothing had ever been removed. The
+rebuild keeps every server endpoint and every rule (sequential
+unlock, live-test gate, leaderboard, performance) exactly as it was —
+it is a navigation/presentation rebuild, not a backend change. No new
+D1 migration.
+
+- **New IA — 3 primary destinations, the same on the desktop top bar
+  and the mobile bottom tab bar:** **Tes** (home after login),
+  **Skor Saya**, **Profil**. The admin panel is unchanged (7-item
+  sidebar, admin-only).
+- **Tes home:** greeting with the user's real name; last score + CEFR
+  if any; ONE big primary card — the next test in sequence (paper
+  name + the REAL question count from the paper data) — with "Lihat
+  semua tes" and "Ganti materi" links. The Live Test card renders
+  ONLY when unlocked, otherwise one small hint line, never a big dead
+  card. The Latihan Saya card renders ONLY when unlocked. No
+  points/streak/rank/quest widgets here — they live under Skor Saya.
+- **Skor Saya** (`/m/:slug/skor`): the Performance content (journey,
+  overall score + CEFR, radar/bars, attempt history) + a Peringkat
+  (leaderboard) section inside the same page (Global monthly +
+  per-material tabs) + Misi Mingguan + Beruntun display. One page
+  with sections, not separate top-level tabs.
+- **Profil:** real Google name + email from the server session (the
+  old page showed "Your Name" with a blank email for Google users);
+  "Riwayat Materi" (real grants — rename of Enroll History); settings
+  (language ID/EN, theme, sign out); admin link for admins only. The
+  **Purchase History tab is deleted entirely** — no purchase system
+  exists in this build; it returns only when payments exist.
+- **Material switching:** ONE active material at a time. The picker
+  stays at `/materials`, reached via "Ganti materi" on the Tes home
+  and from Profil. No material-switcher dropdown in the top nav. The
+  top bar shows the active material name in full, never truncated on
+  mobile. After login the user lands on their last material
+  (`gts_last_material` in localStorage), or the picker when there is
+  none yet.
+- **Free test (`/free-test`): the score is visible IMMEDIATELY after
+  finishing — no sign-in wall.** Under the score, guests see "Simpan
+  skormu — login dengan Google"; signing in only saves the score.
+  This supersedes the 30 Oct bullet above, which described the old
+  flow (submit → `/auth?next=/free-test/result` → login gate).
+- **Result page:** directly under the score, TWO primary calls to
+  action — "Tes Berikutnya" (next unlocked test in sequence; "Lihat
+  Semua Tes" when none is unlocked) and "Latihan Kelemahan Saya"
+  (playlist — hidden while locked, never a disabled button). The
+  per-question review, part tabs, and palette stay, but the calls to
+  action sit above them, unmissable. The score/CEFR toggle lives here
+  now (it moved off the paper detail page).
+- **Take page:** the instructions modal is gone — the take page starts
+  directly at Q1. Instructions are shown inline on the paper detail
+  page instead. The detail page has ONE Start button; attempt
+  selection defaults to the next unlocked attempt (the 3 attempt
+  buttons + sequential locks are unchanged).
+- **Language: the default locale is now Indonesian (`id`).** The EN/ID
+  toggle stays. All new labels are written in Indonesian first,
+  English second.
+- **Plain words, applied consistently in `id.ts` + `en.ts`:**
+
+  | Before | Indonesian | English |
+  |---|---|---|
+  | Papers | Tes | Test |
+  | Full Simulation | Simulasi | Simulation |
+  | Drill Pack | Latihan | Practice |
+  | Attempt | Percobaan | Attempt |
+  | Predicted Score | Skor | Score |
+  | Playlist | Latihan Saya | My Practice |
+  | Quest | Misi Mingguan | Weekly Mission |
+  | Streak | Beruntun | Streak |
+  | Leaderboard | Peringkat | Rankings |
+  | Material | Materi | Material |
+  | Enroll | Terdaftar | Enrolled |
+
+  "My Papers" and "Available Papers" cease to exist. CEFR stays as a
+  secondary label ("Level CEFR") with a plain explanation.
+- **Fake numbers deleted, not hidden:** the topbar "LR · 12" chip is
+  gone entirely (no credit system exists) along with the "This attempt
+  costs 2 LR credits (balance: 12)" line on the paper detail page;
+  the "1,284 enrolled" counts are gone (no source); paper cards show
+  the REAL question count from the paper data (21 for TOEIC LR, 6 for
+  TOEIC SW) with the real timer — never the old "200 questions /
+  120 min" catalog claim. The "Demo build." footer line is gone.
+  Where a limitation is real it is labeled plainly instead
+  (free-test listening: "tanpa audio"); TTS is still not built
+  (backlog).
+- **Redirect map (no dead links):**
+
+  | Old route | New destination |
+  |---|---|
+  | `/m/:slug` | Tes home |
+  | `/m/:slug/papers` | "Semua Tes" list |
+  | `/m/:slug/performance` | Skor Saya |
+  | `/m/:slug/leaderboard` | Skor Saya (`?section=peringkat`) |
+  | `/leaderboard` | active material's Skor Saya (`?section=peringkat`), else `/materials` |
+  | `/m/:slug/live-test` | reachable from the Tes home Live Test card (not in top nav) |
+  | `/m/:slug/playlist` | reachable from the Tes home / result CTA (not in top nav) |
+
+- **Files:** new `app/components/MainNav.vue` (single nav for both
+  layouts; desktop top bar + mobile bottom tab bar); deleted
+  `app/components/TopBar.vue` + `app/components/MaterialTopBar.vue`;
+  new `app/pages/m/[slug]/skor.vue`; rewritten Tes home, Semua Tes
+  list, paper detail, take (modal removed), result, materials picker
+  (stats/quest/score chips removed), profile, and free-test result;
+  `app/data/mock.ts` no longer carries `credits` / `creditsRequired` /
+  `enrolled` / `totalQuestions`; default locale `id` in
+  `app/composables/useLocale.ts` + `app/plugins/init.client.ts`;
+  i18n parity EN/ID 657/657 (line-start key extraction).
+- **Verified:** `vue-tsc` exit 0 (0 errors); `pnpm build` exit 0;
+  Playwright against `wrangler pages dev` on a real local D1
+  (migrations 0001–0008, dummy Meta key): **68/68 checks passed** —
+  fresh guest takes the free test and sees the score without login;
+  fresh user sees ONE "Mulai Tes" CTA and reaches Q1 in 2 taps;
+  completer's result page shows both CTAs and both work; mobile
+  390px bottom tab bar with all 3 destinations, no horizontal
+  overflow; desktop top bar with exactly the 3 destinations +
+  material name + language/theme/avatar. Test users deleted
+  afterwards; local D1 back to 0 rows.
+
+## What was built (8 Nov 2026) — package → checkout → login-gated orders (branch `v2`)
+
+The hole this closes: until now a new user was handed materials from
+the start (admin grants) and the landing pricing cards led nowhere —
+the package was never chosen by the buyer. Now the flow is: the user
+picks a package first, goes to a checkout page as a guest, and ONLY
+the Checkout button asks them to sign in. Materials are determined
+by the chosen package, never handed out up front.
+
+- **Packages — one shared price table** (`app/utils/pricing.ts`,
+  imported by the landing page, the checkout page, AND the server):
+  Bulanan Rp75.000 → 1 material, 1 bulan; Triwulanan Rp199.000 → 2
+  materials, 3 bulan; Semesteran Rp349.000 → all materials, 6 bulan.
+  The old strikethrough "anchor" prices on the landing cards are
+  gone — they were invented discounts, not real prices.
+- **Checkout page** (`app/pages/checkout.vue`, top-level route,
+  guest-accessible — it does NOT use the default layout, which
+  redirects guests to /auth): order summary (package, duration,
+  price, materials), material picker (Bulanan picks exactly 1,
+  Triwulanan exactly 2, Semesteran shows all materials with no
+  picker; only owned materials are pickable), draft in localStorage
+  `gts_checkout_draft` AND in the URL query so it survives the login
+  round-trip. With no/invalid `?package=` the page shows all 3
+  packages to pick first instead of redirecting away.
+- **The login gate is only the Checkout button — and it is a modal,
+  not a redirect.** Pressing it opens "Masuk untuk melanjutkan"
+  with one "Masuk dengan Google" button (the existing GIS popup
+  flow; Google is only used to save the order). On success the modal
+  closes and the order is created automatically from the preserved
+  draft. Closing the modal leaves the user on the checkout page with
+  the draft intact — no login is forced.
+- **QRIS payment (no gateway — static merchant QR + manual proof).**
+  After the order exists the page shows the QRIS screen: the amount,
+  a live 1-hour countdown (`expires_at` = created + 3600s, stored
+  as ISO UTC so the countdown parses correctly), the order id, and
+  the merchant QR image. The QR comes from the admin's QRIS setting
+  (`settings` table, key `qris_image`, served by public
+  `GET /api/settings/qris` — a merchant QR is public by nature);
+  when none is configured the page shows an honest placeholder
+  ("Kode QRIS belum diatur — hubungi admin"), never a fake QR.
+  Below it: "Unggah bukti bayar" (a normal file dialog,
+  `accept="image/*"`, compressed client-side to max 1200px JPEG 0.8
+  before upload) and a "Batalkan pesanan" link. Uploading the proof
+  (`POST /api/orders/:id/proof`, owner only, order must be
+  `pending_payment` and not expired, proof ≤ ~500 KB after
+  compression) stores it base64 in `orders.proof_image` +
+  `proof_uploaded_at` and flips the order to `proof_uploaded`;
+  the page then shows Rey's words verbatim: "Terima kasih sudah
+  melakukan pembayaran, akan segera diverifikasi admin." Re-upload
+  is allowed (replaces the proof) until the admin verifies.
+- **Orders (D1, migration `0009_orders.sql`):** `orders` table
+  (`id`, `user_sub`, `package`, `materials` JSON, `price`,
+  `currency`, `duration_months`, `status` pending_payment/
+  proof_uploaded/active/cancelled, `created_at`, `expires_at`,
+  `activated_at`, `proof_image`, `proof_uploaded_at`; indexes on
+  `user_sub` and `status`) plus a `settings` table (`key`, `value`)
+  for the merchant QRIS image. Endpoints: `POST /api/orders`
+  (auth; validates package + material count + slugs; price computed
+  server-side from the shared table — any client-sent price is
+  ignored; creates `pending_payment` with a 1-hour window),
+  `GET /api/orders/mine` (own orders, newest first),
+  `POST /api/orders/:id/proof` (owner only; proof upload),
+  `POST /api/orders/:id/cancel` (owner only),
+  `GET /api/admin/orders` (admin-only, all orders with user
+  email/name + proof), `POST /api/admin/orders/approve`
+  (admin-only, pending/proof → active + `activated_at` + material
+  grants via `grantMaterials` — existing grants are kept, never
+  duplicated), `POST /api/admin/orders/cancel` (admin-only,
+  pending/proof → cancelled, no grants),
+  `GET /api/settings/qris` (public QRIS image) and
+  `POST /api/admin/settings/qris` (admin-only, set/clear it).
+  Access rule unchanged: materials unlock via grants only, so an
+  order's materials stay Locked until approved.
+- **Profil → "Pesanan Saya":** the user's real orders from
+  `GET /api/orders/mine` (package, materials, price, status, date)
+  with an honest empty state ("Belum ada pesanan."); pending and
+  proof-uploaded rows link back to `/checkout?order=<id>` to
+  continue paying. The v2 "no purchase system exists" note is
+  superseded — one now exists.
+- **Order statuses:** `pending_payment` → `proof_uploaded` →
+  `active` | `cancelled`, plus `expired` — COMPUTED on read (a
+  `pending_payment` order past `expires_at`), never stored, no cron.
+  Proof upload to an expired order is refused 400 ("Waktu
+  pembayaran habis"). An expired order stays in history; the buyer
+  starts a new order from checkout (Profil rows for pending orders
+  link back to `/checkout?order=<id>` to continue paying).
+- **Admin → "Finance"** (`app/pages/admin/finance.vue` + sidebar
+  item, admin-only, server-enforced) replaces the earlier
+  `/admin/orders` page, with exactly two tabs: "Pembayaran
+  Terpending" (orders `pending_payment` / `proof_uploaded` /
+  `expired`, badged "Menunggu bayar" / "Bukti diunggah" /
+  "Kedaluwarsa"; each row shows user, package, materials, price,
+  order time, live countdown or "Kedaluwarsa", and the proof
+  thumbnail — click for the full-size view) and "Pembayaran Lunas"
+  (`active` orders with activation date). "Verifikasi & Aktifkan"
+  flips the order to `active` and creates the material grants
+  (server-side, deduped; when the order has no proof yet the admin
+  is asked to `confirm()` first); "Batalkan" cancels a
+  pending/proof order with no grants. The page also has a
+  "Pengaturan QRIS" section where the admin uploads the merchant
+  QRIS image (stored base64, `POST /api/admin/settings/qris`).
+- **Explicitly NOT built:** payment gateway integration
+  (Midtrans/Xendit/Stripe/Play Billing — undecided) is the NEXT
+  step, not built; grant-expiry enforcement is backlog
+  (`duration_months` is recorded but grants do not expire yet).
+- **Verified:** `vue-tsc` exit 0 (0 errors); `pnpm build` exit 0;
+  Playwright against `wrangler pages dev` on a real local D1
+  (migrations 0001–0009, dummy Meta key): guest lands on pricing →
+  "Pilih Paket" opens `/checkout` with no login wall; the Checkout
+  button opens the LOGIN MODAL (no redirect to /auth) with the
+  Google button, and closing it keeps the draft on the checkout
+  page; after login the QRIS screen shows the amount, a running
+  countdown, and the real merchant QR image (configured via Admin →
+  Finance first); uploading a proof shows the thank-you message and
+  D1 status `proof_uploaded`; Admin → Finance Terpending shows the
+  order with its proof thumbnail, Lunas is empty; verifying creates
+  the grants in D1 and moves the order to the Lunas tab; an expired
+  order (past `expires_at` set directly in D1) refuses proof upload
+  with 400; with no QRIS configured the checkout shows the honest
+  placeholder; a tampered client price (Rp1.000) is stored at the
+  real server price; a wrong material count is rejected 400;
+  unauthenticated POST is 401; non-admin approve is 403; Profil
+  "Pesanan Saya" shows the real order (empty state for a user with
+  none). i18n parity EN/ID (line-start key extraction). Test users
+  deleted afterwards; local D1 back to 0 rows.
+
+## What was built (8 Nov 2026) — TOEFL/IELTS structure activated, questions pending (branch `v2`)
+
+TOEFL iBT and IELTS Academic now exist as real, openable materials —
+structure only. Both were `status: 'coming-soon'` in the hub; they are
+now `owned`, with paper sets modeled on the real tests (formats
+verified against the official sources on 8 Nov 2026: ETS TOEFL iBT
+test content page, ielts.org Guide for Test Takers). The bank has
+**zero questions** for either material, and nothing in the app
+pretends otherwise.
+
+- **Paper sets** (`app/data/mock.ts` PAPERS, mirrored exactly in
+  `server/utils/catalog.ts` PAPERS_BY_MATERIAL — the two must stay in
+  sync or sequential unlock breaks server-side):
+  - `toefl-ibt`: `toefl-ibt-sim-01` (Full Simulation, Reading +
+    Listening MCQ, 59 min), `toefl-reading-drill` (30 min),
+    `toefl-listening-drill` (29 min), `toefl-writing-paper`
+    (Drill Pack, prompt + sample + rubric v1, 23 min),
+    `toefl-speaking-paper` (Drill Pack, prompt + sample + rubric
+    v1, 8 min). Official format from 21 Jan 2026: Reading 50 items
+    ~30 min, Listening 47 ~29 min, Writing 12 ~23 min, Speaking 11
+    ~8 min; Reading/Listening adaptive; scores 1–6 in 0.5 steps.
+  - `ielts-academic`: `ielts-academic-sim-01` (Full Simulation,
+    Listening + Reading MCQ, 90 min), `ielts-listening-drill`
+    (30 min), `ielts-reading-drill` (60 min), `ielts-writing-paper`
+    (Drill Pack, prompt + sample + rubric v1, 60 min),
+    `ielts-speaking-paper` (Drill Pack, prompt + sample + rubric
+    v1, 14 min). Official format: Listening 40 questions ~30 min,
+    Reading 40 questions 60 min, Writing 2 tasks 60 min, Speaking
+    3 parts 11–14 min; total ~2h 45m; bands 1–9, half bands.
+- **Hub:** the "Segera hadir" section now renders only when a
+  coming-soon material exists (`v-if="comingSoon.length"` in
+  `app/pages/materials/index.vue`) — the heading rendered
+  unconditionally before, which would have left a dangling empty
+  heading once both materials were owned. The hub now shows 4
+  material cards and no coming-soon section at all.
+- **Checkout and empty materials — REVERSED 8 Nov 2026 (see the
+  section below).** This build originally refused to sell
+  question-less materials (picker filtered by `hasQuestions`,
+  server 400 `not-purchasable`). On Rey's instruction
+  ("materi pada halaman checkout juga perlu ditambah kalau begitu")
+  the picker now offers all 4 owned materials, and a question-less
+  one carries an explicit warning instead of a refusal — see "What
+  was built (8 Nov 2026) — checkout offers all owned materials".
+- **Honest empty states, no fake counts.** A 0-question paper card
+  shows "Soal untuk tes ini sedang disiapkan." with a "Lihat Detail"
+  link instead of a count; the paper detail page disables Start
+  with the same reason; the take page refuses a 0-question paper
+  with "Belum ada soal" (the take guard also protects the
+  `current` computed, which is undefined on an empty bank); the Tes
+  home "Mulai Tes" card skips question-less papers and shows
+  "Soal untuk materi ini sedang disiapkan — cek lagi nanti." when
+  no paper in the material has questions. Server submit already
+  refused empty totals with 400 — verified for these papers.
+- **Performance is scoped to TOEIC.** The round5(10 + accuracy ×
+  980) mapping and ETS CEFR bands apply ONLY to `toeic-lr`
+  (`server/utils/performance.ts` + `app/utils/performance.ts`
+  `buildPerformance`): other materials get no overall score and no
+  CEFR (`bestSim` null), and their journey points carry accuracy %
+  (0–100) instead of a TOEIC number. `JourneyChart` takes a `mode`
+  prop (`'toeic'` | `'accuracy'`, accuracy plots on a 0–100 axis);
+  Skor Saya passes `'accuracy'` for non-TOEIC materials, shows a
+  `%` suffix on history scores, and uses the
+  `dashboard.journeySubAccuracy` subtitle. The skills mapping
+  already returned null for non-TOEIC-LR — unchanged.
+- **Generation specs** (`scripts/generate-questions/TOEFL-IELTS-SPECS.md`):
+  the handover for the content step — official format per material
+  with source links + check date, what the MCQ-only bank model
+  supports vs. what needs a model extension (IELTS
+  True/False/Not Given, matching headings, sentence completion;
+  TOEFL table/prose-summary items; Speaking/Writing are prompt +
+  sample + rubric in v1), the exact `generate.mjs` changes needed
+  first (per-material part descriptions, material-aware prompt —
+  the script is TOEIC-only today and would write TOEIC-style items
+  for these slugs), CLI invocations per material, the QC checklist,
+  and the starter-bank cost: TOEFL 97 MCQ questions ≈ Rp155,
+  IELTS 80 ≈ Rp128, both ≈ Rp283 at ~Rp1.6/question.
+- **Explicitly NOT built:** any questions for either material
+  (pending the generation pipeline — see the specs doc); Full
+  Simulations with real content; per-material scoring scales
+  (TOEFL 1–6, IELTS 1–9); Listening audio; non-MCQ question types;
+  per-material live-test prompts.
+- **Verified:** `vue-tsc` exit 0 (0 errors); `pnpm build` exit 0;
+  Playwright against `wrangler pages dev` on a real local D1
+  (migrations 0001–0009, dummy Meta key): hub shows 4 materials;
+  TOEFL + IELTS open with honest "soal sedang disiapkan" states,
+  no fake counts, no crash; checkout picker offers only toeic-lr +
+  toeic-sw; direct `POST /api/orders` with a toefl-ibt material is
+  400; a 0-question paper's Start is disabled with the reason and
+  the take page refuses it; regression — TOEIC fresh user home →
+  Q1 in 2 taps, result CTAs work, guest checkout → login modal
+  still opens. i18n parity EN/ID (line-start key extraction).
+  Test users deleted afterwards; local D1 back to 0 rows.
+
+## What was built (8 Nov 2026) — checkout offers all owned materials, with a warning on empty ones (branch `v2`)
+
+Per Rey's instruction ("materi pada halaman checkout juga perlu
+ditambah kalau begitu"), TOEFL iBT and IELTS Academic now appear in
+the checkout material picker — reversing the exclusion built earlier
+the same day, which had refused to sell question-less materials.
+A buyer must never pay for an empty material WITHOUT KNOWING, so
+the protection is now a visible warning, not a refusal.
+
+- **Picker (`app/pages/checkout.vue`):** lists ALL owned materials
+  (4: toeic-lr, toeic-sw, toefl-ibt, ielts-academic) — the
+  `hasQuestions` filter is gone from the list. A question-less
+  material's card carries an amber warning badge before it can be
+  picked: "Soal sedang disiapkan — materi aktif segera setelah soal
+  tersedia." (`checkout.noQuestionsWarning`, EN + ID.) `hasQuestions`
+  is kept and repurposed for exactly this warning logic.
+- **Order summary:** the same warning badge appears next to every
+  selected question-less material in the summary, and again on the
+  QRIS screen's material list — the buyer sees it twice before
+  paying, and again when returning to pay via Profil "Lanjutkan
+  bayar".
+- **Server:** `POST /api/orders` no longer refuses question-less
+  materials — the 400 `not-purchasable` check is removed, and
+  `PURCHASABLE_MATERIAL_SLUGS` / `isPurchasableMaterial()` are
+  deleted from `server/utils/catalog.ts` (no remaining references).
+  The other validations stay: known package, known material slugs
+  (`isKnownMaterial`), material count matches the package (Bulanan
+  1, Triwulanan 2, Semesteran all 4 owned — the count is now
+  computed from `OWNED_MATERIAL_SLUGS.length`), price computed
+  server-side from the shared table.
+- **Explicitly NOT built:** the questions themselves (bank still 0
+  for TOEFL/IELTS — see the generation specs doc); no payment
+  gateway (unchanged).
+
+## What was built (11 Dec 2026) — Google Play consumption-only mode + account deletion
+
+- **Play mode marker:** the Play build is a TWA loading this same
+  site with start URL `/?play=1`. The marker is read by the global
+  middleware (`app/middleware/play-mode.global.ts`, works during
+  SSR), persisted in localStorage (`gts_play_mode`), and also
+  detected from an `android-app://` referrer on later launches
+  (`app/utils/play-mode.ts`, `app/composables/usePlayMode.ts`).
+  `?play=0` clears it for testing the web flow on the same device.
+- **Purchase surfaces hidden in Play mode:** landing pricing cards
+  + nav pricing link + "no credit card" note are replaced by a
+  sign-in CTA with no purchase text at all (`app/pages/index.vue`);
+  `/checkout` redirects to `/materials` and the checkout page
+  itself refuses to render or fetch (defense in depth, so
+  `POST /api/orders`, `.../proof`, `.../cancel`, and
+  `GET /api/settings/qris` are never called from the Play build);
+  Profil order history stays visible but the "Lanjutkan bayar"
+  link is hidden. Web behavior without the marker is unchanged —
+  sales stay on the web, the Play build only opens materials the
+  user already owns (grants resolved server-side as before).
+- **Account deletion (Play requirement):** Profil → "Hapus akun"
+  and the public web page `/delete-account` both call
+  `POST /api/profile/delete` (session + explicit
+  `{ confirm: 'DELETE' }`), which deletes grants, orders including
+  payment proof images, test results, quest claims, and the user
+  row, then clears the session cookie. The privacy page
+  (`/privacy`, last updated 11 Dec 2026) now points to it.
+- **TWA groundwork:** `twa-manifest.json` (package
+  `id.remtekindo.gts`, start URL `/?play=1`), web app manifest +
+  192/512 icons in `public/`, and a `public/.well-known/assetlinks.json`
+  template whose fingerprint must be replaced with the Play App
+  Signing SHA-256 after the first signed build. The manifest host
+  is the current Pages domain — update it if the final domain
+  differs. The `.aab` build itself (Bubblewrap, JDK, signing key,
+  targetSdk 36 check in the generated Android project) is a Mac
+  step, not done here.
+- **Explicitly NOT built:** Play Billing (consumption-only by
+  design); the signed `.aab`; Play Console listing/Data safety
+  forms (drafts live in the submit pack, filled in Console by the
+  owner).
+
 ## What is NOT built yet
 
 - Real backend (auth, database, API) — Cloudflare groundwork done 5 Nov 2026 (Pages + D1 binding + schema); **Google Sign-In for everyone + D1 user store with admin/grants done 5 Nov 2026** (see [Auth](#auth)); question bank + results migration pending
 - Real question bank (AI-generated, human-reviewed) — planned Nov 2026
 - Real TTS audio for listening — planned Nov 2026
-- Play Billing subscriptions — planned Nov 2026
-- TOEFL / IELTS papers — after v1
+- Payment gateway integration (Midtrans/Xendit/Stripe/Play Billing — undecided) — the NEXT step after the orders flow (8 Nov 2026); orders exist and wait in `pending_payment` until an admin approves them, but no online payment is wired up yet
+- Grant-expiry enforcement — `duration_months` is recorded on every order, but grants do not expire yet (backlog)
+- TOEFL / IELTS questions — structure activated 8 Nov 2026 (branch `v2`): materials are owned, paper sets defined after the official formats, checkout gating + honest empty states + TOEIC-only performance scoping built; the bank has 0 questions for both, pending the generation pipeline (`scripts/generate-questions/TOEFL-IELTS-SPECS.md`); Full Simulations with real content, per-material scoring scales (TOEFL 1–6, IELTS 1–9), and non-MCQ question types are future work
 - AI writing grading — v2
 
 ## Stack
@@ -72,6 +492,7 @@ is a genuine product, not a hackathon-only prototype.
 
 - `main` — stable
 - `dev` — active development; all work lands here first
+- `v2` — the v2 redesign (7 Nov 2026); merges to `dev` after verification
 
 ## Run locally
 
@@ -148,7 +569,7 @@ login was built the same day and replaced before it ever deployed).
      are needed — this flow uses only the Client ID, no client secret.
   4. Set `NUXT_PUBLIC_GOOGLE_CLIENT_ID` as a Cloudflare Pages
      **variable** (not a secret) and in local `.env`, then redeploy.
-  5. Apply migrations 0002–0007 to the remote D1
+  5. Apply migrations 0002–0009 to the remote D1
      (`npx wrangler d1 migrations apply gts-db --remote`).
   6. Set `NITRO_ADMIN_EMAILS` (comma-separated, default
      `remtekindo@gmail.com`) and `NITRO_SESSION_SECRET` (generate with
@@ -373,9 +794,11 @@ login was built the same day and replaced before it ever deployed).
     with its button disabled and one line explaining why.
   - Live Test: the dashboard button is enabled only after one
     completed test anywhere; on the live-test page itself the locked
-    banner appears only when the user presses "Start live test" while
-    still locked (never on page load — the button stays enabled until
-    then), and the server refuses generation (403 `no-completed-test`,
+    banner appears as soon as the page is opened (the Live Test
+    menu/tab press — corrected 8 Nov 2026; it previously appeared
+    only after pressing "Start live test", which was the wrong
+    trigger), and the Start button is disabled while the banner
+    shows. The server refuses generation (403 `no-completed-test`,
     see above) — the client button alone is not the gate.
   - Performance page + dashboard Performance card: empty (no journey,
     no score, no radar) until the user has a finished paper in that

@@ -33,7 +33,13 @@ export default defineNuxtConfig({
     head: {
       title: 'GTS — Global Testing System',
       meta: [
-        { name: 'description', content: 'Global Testing System: online testing platform. English first, more subjects later.' }
+        { name: 'description', content: 'Global Testing System: online testing platform. English first, more subjects later.' },
+        { name: 'theme-color', content: '#2563eb' }
+      ],
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icons/icon-192.png' },
+        { rel: 'apple-touch-icon', href: '/icons/icon-192.png' }
       ]
     }
   }

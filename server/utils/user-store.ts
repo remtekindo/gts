@@ -201,6 +201,53 @@ export async function setGrants(db: D1Database, sub: string, grants: UserGrants,
   return true
 }
 
+/** Grant material access to a user, skipping grants they already
+ * have (the grants table has a UNIQUE(user_sub, kind, target), so
+ * INSERT OR IGNORE is the dedupe). Used by order approval:
+ * approving an order opens exactly the materials in the order. */
+export async function grantMaterials(db: D1Database, sub: string, materials: string[], grantedBy: string | null): Promise<void> {
+  const row = await getUserRow(db, sub)
+  if (!row) return
+  for (const slug of [...new Set(materials)].filter(isKnownMaterial)) {
+    await db.prepare(
+      "INSERT OR IGNORE INTO grants (user_sub, kind, target, granted_by) VALUES (?1, 'material', ?2, ?3)"
+    ).bind(sub, slug, grantedBy).run()
+  }
+}
+
+/**
+ * Permanently delete a user's account and data (Google Play account
+ * deletion requirement). Removes grants, orders (including payment
+ * proof images), test results, quest claims, and the user row.
+ * Tables from later migrations may not exist on every deployment,
+ * so each delete is best-effort except the user row itself, whose
+ * failure is thrown. Returns the tables actually cleared.
+ */
+export async function deleteUserData(
+  db: D1Database,
+  sub: string,
+  email: string
+): Promise<{ cleared: string[] }> {
+  const cleared: string[] = []
+  const attempts: [string, string, unknown[]][] = [
+    ['grants', 'DELETE FROM grants WHERE user_sub = ?1', [sub]],
+    ['orders', 'DELETE FROM orders WHERE user_sub = ?1', [sub]],
+    ['test_results', 'DELETE FROM test_results WHERE user_sub = ?1 OR username = ?2', [sub, email]],
+    ['quest_claims', 'DELETE FROM quest_claims WHERE user_sub = ?1', [sub]]
+  ]
+  for (const [table, sql, binds] of attempts) {
+    try {
+      await db.prepare(sql).bind(...binds).run()
+      cleared.push(table)
+    } catch (e) {
+      console.warn(`[user-store] delete from ${table} skipped:`, (e as Error).message)
+    }
+  }
+  await db.prepare('DELETE FROM users WHERE google_sub = ?1').bind(sub).run()
+  cleared.push('users')
+  return { cleared }
+}
+
 /** D1 binding for this request, or null (plain `pnpm dev` has none). */
 export function getRequestDb(event: H3Event): D1Database | null {
   return getDb(event)

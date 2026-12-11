@@ -24,7 +24,6 @@ export interface Material {
   /** Short badge shown on the material card, e.g. 'EN'. */
   badge: string
   status: MaterialStatus
-  credits: { label: string; balance: number }[]
 }
 
 export interface Question {
@@ -48,11 +47,9 @@ export interface Paper {
   title: string
   category: 'Full Simulation' | 'Drill Pack'
   skillsLabel: string
+  /** Time limit for the attempt, in minutes. */
   durationMinutes: number
-  totalQuestions: number
   difficulty: Difficulty
-  enrolled: number
-  creditsRequired: number
 }
 
 export interface PartInfo {
@@ -71,7 +68,6 @@ export const MATERIALS: Material[] = [
     description: 'Full simulations and drill packs for TOEIC Listening & Reading, with instant predicted scores and per-part breakdowns.',
     badge: 'EN',
     status: 'owned',
-    credits: [{ label: 'LR', balance: 12 }]
   },
   {
     slug: 'toeic-sw',
@@ -80,25 +76,22 @@ export const MATERIALS: Material[] = [
     description: 'Speaking response drills and writing tasks with sample answers and self-check rubrics.',
     badge: 'EN',
     status: 'owned',
-    credits: [{ label: 'SW', balance: 8 }]
   },
   {
     slug: 'toefl-ibt',
     name: 'TOEFL iBT',
-    tagline: 'Coming soon.',
+    tagline: 'Four skills, one adaptive test.',
     description: 'Reading, Listening, Speaking, and Writing simulations for TOEFL iBT.',
     badge: 'EN',
-    status: 'coming-soon',
-    credits: []
+    status: 'owned',
   },
   {
     slug: 'ielts-academic',
     name: 'IELTS Academic',
-    tagline: 'Coming soon.',
+    tagline: 'Four sections, bands 1–9.',
     description: 'Academic Reading, Listening, Writing, and Speaking practice for IELTS.',
     badge: 'EN',
-    status: 'coming-soon',
-    credits: []
+    status: 'owned',
   }
 ]
 
@@ -123,10 +116,18 @@ export const PARTS: PartInfo[] = [
   { materialSlug: 'toeic-lr', part: 6, skill: 'reading', label: 'Text Completion', description: 'Read the passage and choose the best word or phrase for each blank.' },
   { materialSlug: 'toeic-lr', part: 7, skill: 'reading', label: 'Reading Comprehension', description: 'Read the passage and choose the best answer to each question.' },
   { materialSlug: 'toeic-sw', part: 1, skill: 'speaking', label: 'Respond to Questions', description: 'Choose the most natural spoken response to each question.' },
-  { materialSlug: 'toeic-sw', part: 2, skill: 'writing', label: 'Sentence Choice', description: 'Choose the best sentence for each writing task.' }
+  { materialSlug: 'toeic-sw', part: 2, skill: 'writing', label: 'Sentence Choice', description: 'Choose the best sentence for each writing task.' },
+  { materialSlug: 'toefl-ibt', part: 1, skill: 'reading', label: 'Reading', description: 'Complete the Words, Read in Daily Life, and Read an Academic Passage.' },
+  { materialSlug: 'toefl-ibt', part: 2, skill: 'listening', label: 'Listening', description: 'Listen and choose a response: conversations, announcements, and academic talks.' },
+  { materialSlug: 'toefl-ibt', part: 3, skill: 'speaking', label: 'Speaking', description: 'Listen and Repeat, then Take an Interview.' },
+  { materialSlug: 'toefl-ibt', part: 4, skill: 'writing', label: 'Writing', description: 'Build a Sentence, Write an Email, and Write for an Academic Discussion.' },
+  { materialSlug: 'ielts-academic', part: 1, skill: 'listening', label: 'Listening', description: '4 parts, 40 questions — each recording plays once.' },
+  { materialSlug: 'ielts-academic', part: 2, skill: 'reading', label: 'Reading', description: '3 academic passages, 40 questions.' },
+  { materialSlug: 'ielts-academic', part: 3, skill: 'writing', label: 'Writing', description: 'Task 1: describe a chart or diagram (150+ words). Task 2: essay (250+ words).' },
+  { materialSlug: 'ielts-academic', part: 4, skill: 'speaking', label: 'Speaking', description: '3-part interview with an examiner, 11–14 minutes.' }
 ]
 
-const AUDIO_NOTE = 'Audio placeholder — no recording in this demo build.'
+const AUDIO_NOTE = 'No audio — no recording yet.'
 
 type QuestionSeed = Omit<Question, 'materialSlug'>
 
@@ -447,6 +448,18 @@ export function questionsForMaterial(slug: string): Question[] {
   return QUESTIONS.filter(q => q.materialSlug === slug)
 }
 
+/**
+ * True when the bank holds at least one question for the material.
+ * Checkout lists ALL owned materials and marks a question-less one
+ * with an explicit warning instead of hiding it — a buyer must see
+ * "soal sedang disiapkan" on the card and in the summary before
+ * paying. The warning uses this helper; the server no longer
+ * refuses question-less materials (see server/utils/catalog.ts).
+ */
+export function hasQuestions(slug: string): boolean {
+  return questionsForMaterial(slug).length > 0
+}
+
 export function partsForMaterial(slug: string): PartInfo[] {
   return PARTS.filter(p => p.materialSlug === slug)
 }
@@ -455,86 +468,155 @@ export const PAPERS: Paper[] = [
   {
     id: 'toeic-lr-sim-01',
     materialSlug: 'toeic-lr',
-    title: 'TOEIC Listening & Reading — Full Simulation 01',
+    title: 'TOEIC Listening & Reading — Simulasi 01',
     category: 'Full Simulation',
     skillsLabel: 'Listening & Reading',
     durationMinutes: 120,
-    totalQuestions: 200,
     difficulty: 'Intermediate',
-    enrolled: 1284,
-    creditsRequired: 2
   },
   {
     id: 'toeic-lr-sim-02',
     materialSlug: 'toeic-lr',
-    title: 'TOEIC Listening & Reading — Full Simulation 02',
+    title: 'TOEIC Listening & Reading — Simulasi 02',
     category: 'Full Simulation',
     skillsLabel: 'Listening & Reading',
     durationMinutes: 120,
-    totalQuestions: 200,
     difficulty: 'Advanced',
-    enrolled: 986,
-    creditsRequired: 2
   },
   {
     id: 'toeic-lr-sim-03',
     materialSlug: 'toeic-lr',
-    title: 'TOEIC Listening & Reading — Full Simulation 03',
+    title: 'TOEIC Listening & Reading — Simulasi 03',
     category: 'Full Simulation',
     skillsLabel: 'Listening & Reading',
     durationMinutes: 120,
-    totalQuestions: 200,
     difficulty: 'Beginner',
-    enrolled: 2103,
-    creditsRequired: 2
   },
   {
     id: 'toeic-reading-drill',
     materialSlug: 'toeic-lr',
-    title: 'Reading Drill Pack — Parts 5 to 7',
+    title: 'Latihan Reading — Part 5–7',
     category: 'Drill Pack',
     skillsLabel: 'Reading',
     durationMinutes: 45,
-    totalQuestions: 60,
     difficulty: 'Intermediate',
-    enrolled: 764,
-    creditsRequired: 1
   },
   {
     id: 'toeic-listening-drill',
     materialSlug: 'toeic-lr',
-    title: 'Listening Drill Pack — Parts 1 to 4',
+    title: 'Latihan Listening — Part 1–4',
     category: 'Drill Pack',
     skillsLabel: 'Listening',
     durationMinutes: 45,
-    totalQuestions: 60,
     difficulty: 'Intermediate',
-    enrolled: 692,
-    creditsRequired: 1
   },
   {
     id: 'toeic-sw-drill-01',
     materialSlug: 'toeic-sw',
-    title: 'TOEIC Speaking & Writing — Response Drill 01',
+    title: 'TOEIC Speaking & Writing — Latihan Respons 01',
     category: 'Drill Pack',
     skillsLabel: 'Speaking & Writing',
     durationMinutes: 30,
-    totalQuestions: 20,
     difficulty: 'Intermediate',
-    enrolled: 412,
-    creditsRequired: 1
   },
   {
     id: 'toeic-sw-drill-02',
     materialSlug: 'toeic-sw',
-    title: 'TOEIC Speaking & Writing — Response Drill 02',
+    title: 'TOEIC Speaking & Writing — Latihan Respons 02',
     category: 'Drill Pack',
     skillsLabel: 'Speaking & Writing',
     durationMinutes: 30,
-    totalQuestions: 20,
     difficulty: 'Beginner',
-    enrolled: 388,
-    creditsRequired: 1
+  },
+  {
+    id: 'toefl-ibt-sim-01',
+    materialSlug: 'toefl-ibt',
+    title: 'TOEFL iBT — Simulasi 01',
+    category: 'Full Simulation',
+    skillsLabel: 'Reading & Listening',
+    durationMinutes: 59,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'toefl-reading-drill',
+    materialSlug: 'toefl-ibt',
+    title: 'Latihan Reading',
+    category: 'Drill Pack',
+    skillsLabel: 'Reading',
+    durationMinutes: 30,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'toefl-listening-drill',
+    materialSlug: 'toefl-ibt',
+    title: 'Latihan Listening',
+    category: 'Drill Pack',
+    skillsLabel: 'Listening',
+    durationMinutes: 29,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'toefl-writing-paper',
+    materialSlug: 'toefl-ibt',
+    title: 'Latihan Writing',
+    category: 'Drill Pack',
+    skillsLabel: 'Writing',
+    durationMinutes: 23,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'toefl-speaking-paper',
+    materialSlug: 'toefl-ibt',
+    title: 'Latihan Speaking',
+    category: 'Drill Pack',
+    skillsLabel: 'Speaking',
+    durationMinutes: 8,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'ielts-academic-sim-01',
+    materialSlug: 'ielts-academic',
+    title: 'IELTS Academic — Simulasi 01',
+    category: 'Full Simulation',
+    skillsLabel: 'Listening & Reading',
+    durationMinutes: 90,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'ielts-listening-drill',
+    materialSlug: 'ielts-academic',
+    title: 'Latihan Listening',
+    category: 'Drill Pack',
+    skillsLabel: 'Listening',
+    durationMinutes: 30,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'ielts-reading-drill',
+    materialSlug: 'ielts-academic',
+    title: 'Latihan Reading',
+    category: 'Drill Pack',
+    skillsLabel: 'Reading',
+    durationMinutes: 60,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'ielts-writing-paper',
+    materialSlug: 'ielts-academic',
+    title: 'Latihan Writing',
+    category: 'Drill Pack',
+    skillsLabel: 'Writing',
+    durationMinutes: 60,
+    difficulty: 'Intermediate',
+  },
+  {
+    id: 'ielts-speaking-paper',
+    materialSlug: 'ielts-academic',
+    title: 'Latihan Speaking',
+    category: 'Drill Pack',
+    skillsLabel: 'Speaking',
+    durationMinutes: 14,
+    difficulty: 'Intermediate',
   }
 ]
 
@@ -555,6 +637,17 @@ export function getPaperOrFallback(id: string): Paper {
 
 export function papersForMaterial(slug: string): Paper[] {
   return PAPERS.filter(p => p.materialSlug === slug)
+}
+
+/**
+ * Questions the user will actually answer for this paper: the bank
+ * holds one question set per material, so every paper in a material
+ * renders that material's set. The catalog used to promise 200
+ * questions per simulation while the test had 21 — cards now show
+ * this count, never a hardcoded number.
+ */
+export function realQuestionCount(paper: Paper): number {
+  return questionsForMaterial(paper.materialSlug).length
 }
 
 /* ------------------------------------------------------------------ */
@@ -689,6 +782,3 @@ export const FREE_TEST_QUESTIONS: FreeQuestion[] = FREE_SEEDS.map((q, i) => ({
   options: q.options,
   correctLetter: q.correctLetter
 }))
-
-/** Demo-only: the take interface renders the material's mock question set for every paper. */
-export const DEMO_NOTE = 'Demo build: every paper renders its material’s mock question set.'
